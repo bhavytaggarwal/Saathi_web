@@ -4,7 +4,6 @@ import {
   ArrowUp,
   CheckCircle2,
   Globe2,
-  LogIn,
   LogOut,
   Plus,
   ShieldCheck,
@@ -32,7 +31,7 @@ interface CommunityHubProps {
   upvotedGuideIds: Set<string>;
   mySignup: TesterSignup | null;
   adminSignups: TesterSignup[];
-  onSignIn: () => Promise<void>;
+  onSignIn: () => Promise<boolean>;
   onSignOut: () => Promise<void>;
   onSignupUpdated: (signup: TesterSignup) => void;
   onOpenTechnical: () => void;
@@ -57,8 +56,8 @@ export function CommunityHub({
   onSignupUpdated,
   onOpenTechnical,
 }: CommunityHubProps) {
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [guideStatus, setGuideStatus] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [testerStatus, setTesterStatus] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
   // Guide Request Form
@@ -80,35 +79,35 @@ export function CommunityHub({
   );
   const [testerNotes, setTesterNotes] = useState(mySignup?.notes ?? '');
 
-  async function triggerSignIn() {
-    setErrorMsg(null);
-    setFeedback(null);
-    try {
-      await onSignIn();
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Google sign-in failed.');
+  function formatAuthError(err: unknown, fallback: string): string {
+    const msg = err instanceof Error ? err.message : fallback;
+    if (msg.includes('auth/configuration-not-found')) {
+      return 'Google Sign-In is not enabled in Firebase Console yet (Authentication → Sign-in method → enable Google).';
     }
+    if (msg.includes('auth/unauthorized-domain')) {
+      return 'This domain is not yet added under Firebase Console → Authentication → Settings → Authorized domains.';
+    }
+    if (msg.includes('auth/popup-closed-by-user')) {
+      return 'Google sign-in popup was closed before completing sign-in.';
+    }
+    return msg;
   }
 
-  async function requireAuth(): Promise<boolean> {
+  async function ensureSignedIn(): Promise<boolean> {
     if (user) return true;
-    await triggerSignIn();
-    return false;
+    return await onSignIn();
   }
 
   async function handleUpvoteGuide(req: GuideRequest) {
-    setErrorMsg(null);
-    setFeedback(null);
-    if (!user) {
-      await requireAuth();
-      return;
-    }
+    setGuideStatus(null);
     setBusyKey(`guide_${req.id}`);
     try {
+      const ok = await ensureSignedIn();
+      if (!ok) return;
       await upvoteGuideRequest(req);
-      setFeedback(`Upvoted "${req.title}".`);
+      setGuideStatus({ type: 'ok', text: `Upvoted "${req.title}".` });
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to upvote guide.');
+      setGuideStatus({ type: 'err', text: formatAuthError(err, 'Unable to upvote guide.') });
     } finally {
       setBusyKey(null);
     }
@@ -116,14 +115,11 @@ export function CommunityHub({
 
   async function handleCreateGuide(e: FormEvent) {
     e.preventDefault();
-    setErrorMsg(null);
-    setFeedback(null);
-    if (!user) {
-      await requireAuth();
-      return;
-    }
+    setGuideStatus(null);
     setBusyKey('create_guide');
     try {
+      const ok = await ensureSignedIn();
+      if (!ok) return;
       await createGuideRequest({
         title: guideTitle,
         appContext: guideApp,
@@ -135,9 +131,9 @@ export function CommunityHub({
       setGuideApp('');
       setGuideScenario('');
       setFamilyRole('');
-      setFeedback('Guide request added to the community board.');
+      setGuideStatus({ type: 'ok', text: 'Guide request added to the community board.' });
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to submit request.');
+      setGuideStatus({ type: 'err', text: formatAuthError(err, 'Unable to submit request.') });
     } finally {
       setBusyKey(null);
     }
@@ -145,14 +141,11 @@ export function CommunityHub({
 
   async function handleTesterSubmit(e: FormEvent) {
     e.preventDefault();
-    setErrorMsg(null);
-    setFeedback(null);
-    if (!user) {
-      await requireAuth();
-      return;
-    }
+    setTesterStatus(null);
     setBusyKey('tester_signup');
     try {
+      const ok = await ensureSignedIn();
+      if (!ok) return;
       const saved = await saveTesterSignup({
         role: testerRole,
         parentPhoneBrand: phoneBrand,
@@ -160,9 +153,9 @@ export function CommunityHub({
         notes: testerNotes,
       });
       onSignupUpdated(saved);
-      setFeedback('Registration saved privately for your account.');
+      setTesterStatus({ type: 'ok', text: 'Registration saved privately for your account.' });
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to save registration.');
+      setTesterStatus({ type: 'err', text: formatAuthError(err, 'Unable to save registration.') });
     } finally {
       setBusyKey(null);
     }
@@ -212,50 +205,27 @@ export function CommunityHub({
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
-            {user ? (
-              <div className="flex items-center gap-3 bg-white border border-[#E7D9C6] rounded-xl px-4 py-2">
-                <div className="text-xs">
-                  <div className="font-semibold text-[#1F1A14]">
-                    {user.displayName ?? user.email}
-                  </div>
-                  <div className="text-[#5A5046]">
-                    {isAdmin ? 'Owner Admin' : 'Verified Member'}
-                  </div>
+          {user && (
+            <div className="flex items-center gap-3 bg-white border border-[#E7D9C6] rounded-xl px-4 py-2">
+              <div className="text-xs">
+                <div className="font-semibold text-[#1F1A14]">
+                  {user.displayName ?? user.email}
                 </div>
-                <button
-                  type="button"
-                  onClick={onSignOut}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#5A5046] hover:text-[#1F1A14] cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Sign out</span>
-                </button>
+                <div className="text-[#5A5046]">
+                  {isAdmin ? 'Owner Admin' : 'Verified Member'}
+                </div>
               </div>
-            ) : (
               <button
                 type="button"
-                onClick={triggerSignIn}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#0F5E5C] text-white text-sm font-semibold hover:bg-[#0A4644] transition-colors cursor-pointer"
+                onClick={onSignOut}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#5A5046] hover:text-[#1F1A14] cursor-pointer"
               >
-                <LogIn className="w-4 h-4" />
-                <span>Sign in with Google to Participate</span>
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Sign out</span>
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
-
-        {(feedback || errorMsg) && (
-          <div
-            className={`rounded-xl px-4 py-3 text-sm font-semibold border ${
-              errorMsg
-                ? 'bg-[#FFF3E3] border-[#E8730C] text-[#C85E04]'
-                : 'bg-[#EAF4F3] border-[#0F5E5C] text-[#0F5E5C]'
-            }`}
-          >
-            {errorMsg ?? feedback}
-          </div>
-        )}
 
         {/* Guide Requests Board + Supported Languages & Tester Cohort */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -406,16 +376,27 @@ export function CommunityHub({
                 placeholder="Where does the screen feel confusing or intimidating?"
                 className="w-full px-3 py-2 rounded-lg bg-[#FFF8EF] border border-[#E7D9C6] text-sm focus:outline-none focus:border-[#0F5E5C]"
               />
+              {guideStatus && (
+                <div
+                  className={`rounded-xl px-3.5 py-2.5 text-xs font-semibold border ${
+                    guideStatus.type === 'err'
+                      ? 'bg-[#FFF3E3] border-[#E8730C] text-[#C85E04]'
+                      : 'bg-[#EAF4F3] border-[#0F5E5C] text-[#0F5E5C]'
+                  }`}
+                >
+                  {guideStatus.text}
+                </div>
+              )}
               <button
                 type="submit"
                 disabled={busyKey === 'create_guide'}
-                className="px-4 py-2.5 rounded-lg bg-[#0F5E5C] text-white text-sm font-semibold hover:bg-[#0A4644] transition-colors cursor-pointer"
+                className="px-4 py-2.5 rounded-lg bg-[#0F5E5C] text-white text-sm font-semibold hover:bg-[#0A4644] transition-colors cursor-pointer disabled:opacity-60"
               >
-                {user
-                  ? busyKey === 'create_guide'
-                    ? 'Submitting...'
-                    : 'Submit Guide Request'
-                  : 'Sign in & Submit Request'}
+                {busyKey === 'create_guide'
+                  ? 'Submitting...'
+                  : user
+                    ? 'Submit Guide Request'
+                    : 'Sign in & Submit Request'}
               </button>
             </form>
           </div>
@@ -534,18 +515,30 @@ export function CommunityHub({
                   />
                 </label>
 
+                {testerStatus && (
+                  <div
+                    className={`rounded-xl px-3.5 py-2.5 text-xs font-semibold border ${
+                      testerStatus.type === 'err'
+                        ? 'bg-[#FFF3E3] border-[#E8730C] text-[#C85E04]'
+                        : 'bg-[#EAF4F3] border-[#0F5E5C] text-[#0F5E5C]'
+                    }`}
+                  >
+                    {testerStatus.text}
+                  </div>
+                )}
+
                 <button
                   type="submit"
                   disabled={busyKey === 'tester_signup'}
-                  className="w-full py-2.5 rounded-lg bg-[#E8730C] text-white text-sm font-semibold hover:bg-[#C85E04] transition-colors cursor-pointer"
+                  className="w-full py-2.5 rounded-lg bg-[#E8730C] text-white text-sm font-semibold hover:bg-[#C85E04] transition-colors cursor-pointer disabled:opacity-60"
                 >
-                  {user
-                    ? busyKey === 'tester_signup'
-                      ? 'Saving...'
-                      : mySignup
+                  {busyKey === 'tester_signup'
+                    ? 'Saving...'
+                    : user
+                      ? mySignup
                         ? 'Update Cohort Registration'
                         : 'Save Tester Registration'
-                    : 'Sign in with Google & Register'}
+                      : 'Sign in with Google & Register'}
                 </button>
               </form>
 

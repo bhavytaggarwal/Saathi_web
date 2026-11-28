@@ -4,7 +4,7 @@ import path from 'path';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  base: '/Saathi_web/',
+  base: process.env.VITE_BASE_PATH || '/Saathi_web/',
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {

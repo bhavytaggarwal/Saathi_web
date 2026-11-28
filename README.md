@@ -24,4 +24,21 @@ The site works out of the box in static fallback mode with zero errors. To enabl
 
 ## GitHub Pages Deployment
 
-In GitHub → **Settings → Pages → Build and deployment**, set **Source** to **GitHub Actions**. Every push to `main` builds `dist/` (including `dist/privacy.html`) and deploys automatically.
+In GitHub → **Settings → Pages → Build and deployment**, set **Source** to **GitHub Actions**. Every push to `main` builds `dist/` (with `base: '/Saathi_web/'`, including `dist/privacy.html`) and deploys automatically.
+
+## Google Cloud Run Deployment (Optional)
+
+A lightweight multi-stage `Dockerfile` (`nginx:1.27-alpine`, ~25 MB image) is included and builds with `VITE_BASE_PATH=/` automatically. Deploy with scale-to-zero and a strict instance cap to stay inside the Always Free tier:
+
+```bash
+gcloud run deploy saathi-web \
+  --source . \
+  --region us-central1 \
+  --allow-unauthenticated \
+  --min-instances 0 \
+  --max-instances 2 \
+  --memory 128Mi \
+  --cpu 1
+```
+
+After deploying, add the generated `*.run.app` hostname under **Firebase Console → Authentication → Settings → Authorized domains** so Google Sign-In works on the Cloud Run URL too.

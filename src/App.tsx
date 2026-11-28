@@ -139,13 +139,14 @@ function SaathiPlatform() {
     }, 40);
   }
 
-  async function handleSignIn() {
+  async function handleSignIn(): Promise<boolean> {
     if (!auth || !googleProvider) {
       throw new Error(
         'Google Sign-In is not connected yet. Add your Firebase Web App config in firebase-config.json to enable live community participation.',
       );
     }
-    await signInWithPopup(auth, googleProvider);
+    const cred = await signInWithPopup(auth, googleProvider);
+    return Boolean(cred.user);
   }
 
   async function handleSignOut() {
@@ -261,6 +262,9 @@ function SaathiPlatform() {
               </span>
               <p className="text-xs text-[#5A5046] mt-0.5">
                 Read-only vernacular guidance rebuilding digital confidence · Teach, Never Touch
+              </p>
+              <p className="text-xs text-[#5A5046] mt-1">
+                © 2026 Bhavyta Aggarwal. All rights reserved.
               </p>
             </div>
           </div>

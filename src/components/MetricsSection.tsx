@@ -9,7 +9,7 @@ interface MetricsSectionProps {
   isLiveCloud: boolean;
   isAdmin: boolean;
   userEmail: string | null;
-  onSignInAdmin: () => Promise<void>;
+  onSignInAdmin: () => Promise<boolean | void>;
 }
 
 export function MetricsSection({

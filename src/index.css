@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", "Noto Sans Devanagari", "Noto Sans Kannada", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", "Noto Sans Kannada", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-cream: #FFF8EF;
+  --color-sand: #F7EFE4;
+  --color-ink: #1F1A14;
+  --color-muted: #5A5046;
+  --color-border: #E7D9C6;
+  --color-teal: #0F5E5C;
+  --color-teal-dark: #0A4644;
+  --color-teal-soft: #EAF4F3;
+  --color-saffron: #E8730C;
+  --color-saffron-dark: #C85E04;
+  --color-saffron-soft: #FFF3E3;
+  --color-marigold: #FFB547;
+  --color-forest: #1D8A46;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--color-cream);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes spotlightPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 3px rgba(232, 115, 12, 0.38), 0 0 0 400px rgba(31, 26, 20, 0.24);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(232, 115, 12, 0.14), 0 0 0 400px rgba(31, 26, 20, 0.24);
+  }
+}
+
+.saathi-spotlight {
+  border: 2.5px solid #E8730C !important;
+  animation: spotlightPulse 1.6s infinite ease-in-out;
+  z-index: 15;
+}

@@ -1,0 +1,285 @@
+{
+  "entities": {
+    "PlatformMetrics": {
+      "title": "PlatformMetrics",
+      "description": "Founder-editable live platform and impact metrics displayed alongside verified engineering benchmarks.",
+      "type": "object",
+      "properties": {
+        "activeHouseholds": {
+          "type": "integer",
+          "description": "Number of active families using Saathi (nullable/0 if not yet published)"
+        },
+        "playStoreTesters": {
+          "type": "integer",
+          "description": "Open testing cohort count on Google Play"
+        },
+        "guidedStepsCompleted": {
+          "type": "integer",
+          "description": "Total voice-guided steps completed by parents"
+        },
+        "scamAlertsBlocked": {
+          "type": "integer",
+          "description": "Scam or dark-pattern triggers intercepted before tapping"
+        },
+        "medianLatencySec": {
+          "type": "number",
+          "description": "Measured median step latency in seconds"
+        },
+        "evalPassRatePct": {
+          "type": "number",
+          "description": "Live eval grounding pass rate percentage"
+        },
+        "releaseVersion": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9._-]+$"
+        },
+        "apkSizeKb": {
+          "type": "integer"
+        },
+        "metricsNote": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "youtubeEmbedUrl": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "updatedByEmail": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "activeHouseholds",
+        "playStoreTesters",
+        "guidedStepsCompleted",
+        "scamAlertsBlocked",
+        "medianLatencySec",
+        "evalPassRatePct",
+        "releaseVersion",
+        "apkSizeKb",
+        "metricsNote",
+        "youtubeEmbedUrl",
+        "updatedByEmail",
+        "updatedAt"
+      ]
+    },
+    "LanguageVote": {
+      "title": "LanguageVote",
+      "description": "Public aggregate vote tally for upcoming Indian regional languages.",
+      "type": "object",
+      "properties": {
+        "langCode": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+        },
+        "nativeName": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "englishName": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ready", "native_review", "upcoming"]
+        },
+        "voteCount": {
+          "type": "integer"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["langCode", "nativeName", "englishName", "status", "voteCount", "isPublic", "updatedAt"]
+    },
+    "LanguageVoteLog": {
+      "title": "LanguageVoteLog",
+      "description": "Deduplication record ensuring one vote per signed-in user per language.",
+      "type": "object",
+      "properties": {
+        "voterUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "langCode": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["voterUid", "langCode", "createdAt"]
+    },
+    "GuideRequest": {
+      "title": "GuideRequest",
+      "description": "Community-submitted smartphone task guide request for Indian parents.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 90
+        },
+        "appContext": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "language": {
+          "type": "string",
+          "enum": ["Hindi", "English", "Kannada", "Telugu", "Tamil", "Marathi", "Bengali", "Other"]
+        },
+        "parentScenario": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 240
+        },
+        "familyRole": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "status": {
+          "type": "string",
+          "enum": ["requested", "planned", "in_progress", "shipped"]
+        },
+        "upvotes": {
+          "type": "integer"
+        },
+        "authorUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "appContext",
+        "language",
+        "parentScenario",
+        "familyRole",
+        "status",
+        "upvotes",
+        "authorUid",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GuideUpvote": {
+      "title": "GuideUpvote",
+      "description": "Deduplication record ensuring one upvote per signed-in user per guide request.",
+      "type": "object",
+      "properties": {
+        "voterUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "requestId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["voterUid", "requestId", "createdAt"]
+    },
+    "TesterSignup": {
+      "title": "TesterSignup",
+      "description": "Private registration for Play Store Open Testing, OEM device setup feedback, or native language review.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["family_tester", "native_reviewer", "ngo_partner"]
+        },
+        "parentPhoneBrand": {
+          "type": "string",
+          "enum": ["Samsung", "Xiaomi / Redmi / Poco", "Vivo / iQOO", "Oppo / Realme", "OnePlus", "Google Pixel / Stock", "Other"]
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "email", "role", "parentPhoneBrand", "preferredLanguage", "notes", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/platform_metrics/{metricId}": {
+      "schema": { "$ref": "#/entities/PlatformMetrics" },
+      "description": "Live editable platform metrics document (doc ID 'live')."
+    },
+    "/language_votes/{langCode}": {
+      "schema": { "$ref": "#/entities/LanguageVote" },
+      "description": "Aggregate community vote tallies for Indian regional languages."
+    },
+    "/language_vote_logs/{voteLogId}": {
+      "schema": { "$ref": "#/entities/LanguageVoteLog" },
+      "description": "Per-user vote deduplication records keyed by {uid}_{langCode}."
+    },
+    "/guide_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/GuideRequest" },
+      "description": "Public community-requested smartphone guides for parents."
+    },
+    "/guide_upvotes/{upvoteId}": {
+      "schema": { "$ref": "#/entities/GuideUpvote" },
+      "description": "Per-user upvote deduplication records keyed by {uid}_{requestId}."
+    },
+    "/tester_signups/{signupId}": {
+      "schema": { "$ref": "#/entities/TesterSignup" },
+      "description": "Private tester and native language reviewer registrations keyed by user UID."
+    }
+  }
+}

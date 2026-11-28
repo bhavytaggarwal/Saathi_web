@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Privacy Policy — Saathi (in.getsaathi.app)</title>
   <meta name="description" content="Privacy Policy for Saathi, a read-only voice and visual digital companion for older adults and first-time smartphone users in India." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Kannada:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
   <style>
     :root {
       --bg: #FFF8EF;
@@ -12,24 +18,27 @@
       --teal: #0F5E5C;
       --teal-soft: #EAF4F3;
       --orange: #E8730C;
-      --orange-soft: #FFF3E0;
+      --orange-soft: #FFF3E3;
       --gold: #FFB547;
-      --green: #23A455;
+      --green: #1D8A46;
       --green-soft: #E7F6EC;
       --ink: #1F1A14;
       --muted: #5A5046;
-      --border: #EADFD0;
-      --shadow: 0 12px 32px rgba(31, 26, 20, 0.08);
+      --border: #E7D9C6;
+      --shadow: 0 12px 32px rgba(31, 26, 20, 0.06);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", "Noto Sans Kannada", sans-serif;
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", "Noto Sans Kannada", sans-serif;
       background: var(--bg);
       color: var(--ink);
       line-height: 1.68;
       -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, .brand {
+      font-family: "Bricolage Grotesque", "Noto Sans Devanagari", "Noto Sans Kannada", system-ui, sans-serif;
     }
 
     a { color: var(--teal); text-decoration: none; }
@@ -289,15 +298,15 @@
 
   <header>
     <div class="container nav">
-      <a href="./index.html" class="brand">
+      <a href="./" class="brand">
         <svg><use href="#saathi-avatar"/></svg>
         <span>Saathi</span>
       </a>
       <div class="nav-links">
-        <a href="./index.html" class="hide-mobile">Home</a>
-        <a href="./index.html#architecture" class="hide-mobile">Architecture</a>
-        <a href="./index.html#safety" class="hide-mobile">Privacy &amp; Safety</a>
-        <a href="./index.html" class="btn btn-outline btn-sm">← Back to Saathi</a>
+        <a href="./" class="hide-mobile">Home</a>
+        <a href="./#phone-setup" class="hide-mobile">Phone Setup</a>
+        <a href="./#architecture-metrics" class="hide-mobile">Architecture &amp; Metrics</a>
+        <a href="./" class="btn btn-outline btn-sm">← Back to Saathi</a>
       </div>
     </div>
   </header>
@@ -456,7 +465,7 @@
     <div class="container">
       <p><strong>Saathi</strong> (<code>in.getsaathi.app</code>) · Native Kotlin Android + FastAPI on Google Cloud Run + Vertex AI + Firestore</p>
       <p style="margin-top:6px;">
-        <a href="./index.html">Home</a> ·
+        <a href="./">Home</a> ·
         <a href="./privacy.html">Privacy Policy</a> ·
         <a href="https://github.com/bhavytaggarwal/Saathi" target="_blank" rel="noopener">GitHub Repository</a>
       </p>

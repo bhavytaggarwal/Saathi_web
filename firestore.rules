@@ -1,0 +1,245 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Boot connection health check document
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // ---------------- Helper Primitives ----------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'bhavytaggarwal@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ---------------- Validation Blueprints ----------------
+    function isValidPlatformMetrics(data) {
+      return data.keys().hasAll([
+        'activeHouseholds', 'playStoreTesters', 'guidedStepsCompleted',
+        'scamAlertsBlocked', 'medianLatencySec', 'evalPassRatePct',
+        'releaseVersion', 'apkSizeKb', 'metricsNote', 'youtubeEmbedUrl',
+        'updatedByEmail', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'activeHouseholds', 'playStoreTesters', 'guidedStepsCompleted',
+        'scamAlertsBlocked', 'medianLatencySec', 'evalPassRatePct',
+        'releaseVersion', 'apkSizeKb', 'metricsNote', 'youtubeEmbedUrl',
+        'updatedByEmail', 'updatedAt'
+      ]) &&
+      data.activeHouseholds is int && data.activeHouseholds >= 0 && data.activeHouseholds <= 100000000 &&
+      data.playStoreTesters is int && data.playStoreTesters >= 0 && data.playStoreTesters <= 100000000 &&
+      data.guidedStepsCompleted is int && data.guidedStepsCompleted >= 0 && data.guidedStepsCompleted <= 1000000000 &&
+      data.scamAlertsBlocked is int && data.scamAlertsBlocked >= 0 && data.scamAlertsBlocked <= 100000000 &&
+      (data.medianLatencySec is int || data.medianLatencySec is float) && data.medianLatencySec >= 0 && data.medianLatencySec <= 120 &&
+      (data.evalPassRatePct is int || data.evalPassRatePct is float) && data.evalPassRatePct >= 0 && data.evalPassRatePct <= 100 &&
+      data.releaseVersion is string && data.releaseVersion.size() >= 1 && data.releaseVersion.size() <= 24 &&
+      data.apkSizeKb is int && data.apkSizeKb >= 1 && data.apkSizeKb <= 100000 &&
+      data.metricsNote is string && data.metricsNote.size() <= 280 &&
+      data.youtubeEmbedUrl is string && data.youtubeEmbedUrl.size() <= 200 &&
+      (data.youtubeEmbedUrl == '' || data.youtubeEmbedUrl.matches('^https://(www\\.)?youtube\\.com/embed/[a-zA-Z0-9_\\-]+.*$')) &&
+      data.updatedByEmail is string && data.updatedByEmail.size() <= 120 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidLanguageVote(data) {
+      return data.keys().hasAll([
+        'langCode', 'nativeName', 'englishName', 'status', 'voteCount', 'isPublic', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'langCode', 'nativeName', 'englishName', 'status', 'voteCount', 'isPublic', 'updatedAt'
+      ]) &&
+      data.langCode is string && data.langCode.size() >= 2 && data.langCode.size() <= 16 && data.langCode.matches('^[a-z]{2,3}(-[A-Z]{2})?$') &&
+      data.nativeName is string && data.nativeName.size() >= 1 && data.nativeName.size() <= 48 &&
+      data.englishName is string && data.englishName.size() >= 1 && data.englishName.size() <= 48 &&
+      data.status is string && data.status in ['ready', 'native_review', 'upcoming'] &&
+      data.voteCount is int && data.voteCount >= 0 && data.voteCount <= 100000000 &&
+      data.isPublic is bool &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidLanguageVoteLog(data) {
+      return data.keys().hasAll(['voterUid', 'langCode', 'createdAt']) &&
+      data.keys().hasOnly(['voterUid', 'langCode', 'createdAt']) &&
+      isValidId(data.voterUid) &&
+      data.voterUid == request.auth.uid &&
+      data.langCode is string && data.langCode.size() >= 2 && data.langCode.size() <= 16 && data.langCode.matches('^[a-z]{2,3}(-[A-Z]{2})?$') &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidGuideRequest(data) {
+      return data.keys().hasAll([
+        'title', 'appContext', 'language', 'parentScenario', 'familyRole',
+        'status', 'upvotes', 'authorUid', 'isPublic', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'title', 'appContext', 'language', 'parentScenario', 'familyRole',
+        'status', 'upvotes', 'authorUid', 'isPublic', 'createdAt', 'updatedAt'
+      ]) &&
+      data.title is string && data.title.size() >= 4 && data.title.size() <= 90 &&
+      data.appContext is string && data.appContext.size() >= 2 && data.appContext.size() <= 48 &&
+      data.language is string && data.language in ['Hindi', 'English', 'Kannada', 'Telugu', 'Tamil', 'Marathi', 'Bengali', 'Other'] &&
+      data.parentScenario is string && data.parentScenario.size() >= 8 && data.parentScenario.size() <= 240 &&
+      data.familyRole is string && data.familyRole.size() >= 2 && data.familyRole.size() <= 48 &&
+      data.status is string && data.status in ['requested', 'planned', 'in_progress', 'shipped'] &&
+      data.upvotes is int && data.upvotes >= 1 && data.upvotes <= 100000000 &&
+      isValidId(data.authorUid) &&
+      data.isPublic is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidGuideUpvote(data) {
+      return data.keys().hasAll(['voterUid', 'requestId', 'createdAt']) &&
+      data.keys().hasOnly(['voterUid', 'requestId', 'createdAt']) &&
+      isValidId(data.voterUid) &&
+      data.voterUid == request.auth.uid &&
+      isValidId(data.requestId) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidTesterSignup(data) {
+      return data.keys().hasAll([
+        'userId', 'email', 'role', 'parentPhoneBrand', 'preferredLanguage', 'notes', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'userId', 'email', 'role', 'parentPhoneBrand', 'preferredLanguage', 'notes', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.userId) &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+      data.role is string && data.role in ['family_tester', 'native_reviewer', 'ngo_partner'] &&
+      data.parentPhoneBrand is string && data.parentPhoneBrand in [
+        'Samsung', 'Xiaomi / Redmi / Poco', 'Vivo / iQOO', 'Oppo / Realme',
+        'OnePlus', 'Google Pixel / Stock', 'Other'
+      ] &&
+      data.preferredLanguage is string && data.preferredLanguage.size() >= 2 && data.preferredLanguage.size() <= 32 &&
+      data.notes is string && data.notes.size() <= 240 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // ---------------- Collection Match Rules ----------------
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && (request.auth.uid == adminUid || isAdmin());
+      allow list, write: if false;
+    }
+
+    match /platform_metrics/{metricId} {
+      allow get: if metricId == 'live';
+      allow list: if false;
+      allow create: if isAdmin() && metricId == 'live' && isValidPlatformMetrics(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && metricId == 'live' && isValidPlatformMetrics(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /language_votes/{langCode} {
+      allow get: if isValidId(langCode) && (resource == null || resource.data.isPublic == true);
+      allow list: if resource.data.isPublic == true;
+      allow create: if isVerifiedUser() && isValidId(langCode) && isValidLanguageVote(incoming()) &&
+        incoming().langCode == langCode && incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            langCode in ['te', 'ta', 'mr', 'bn', 'gu', 'ml', 'pa'] &&
+            incoming().status == 'upcoming' &&
+            incoming().isPublic == true &&
+            incoming().voteCount == 1 &&
+            existsAfter(/databases/$(database)/documents/language_vote_logs/$(request.auth.uid + '_' + langCode))
+          )
+        );
+      allow update: if isVerifiedUser() && isValidId(langCode) && isValidLanguageVote(incoming()) && (
+        (isAdmin() && incoming().updatedAt == request.time) ||
+        (
+          existing().isPublic == true &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['voteCount', 'updatedAt']) &&
+          incoming().voteCount == existing().voteCount + 1 &&
+          incoming().updatedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/language_vote_logs/$(request.auth.uid + '_' + langCode))
+        )
+      );
+      allow delete: if false;
+    }
+
+    match /language_vote_logs/{voteLogId} {
+      allow get: if isSignedIn() && isValidId(voteLogId) && voteLogId.matches('^' + request.auth.uid + '_.*');
+      allow list: if isSignedIn() && resource.data.voterUid == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(voteLogId) && isValidLanguageVoteLog(incoming()) &&
+        voteLogId == request.auth.uid + '_' + incoming().langCode &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /guide_requests/{requestId} {
+      allow get: if isValidId(requestId) && (resource == null || resource.data.isPublic == true || isAdmin() || (isSignedIn() && resource.data.authorUid == request.auth.uid));
+      allow list: if resource.data.isPublic == true;
+      allow create: if isVerifiedUser() && isValidId(requestId) && isValidGuideRequest(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().status == 'requested' &&
+        incoming().upvotes == 1 &&
+        incoming().isPublic == true &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(requestId) && isValidGuideRequest(incoming()) &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            existing().isPublic == true &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['upvotes', 'updatedAt']) &&
+            incoming().upvotes == existing().upvotes + 1 &&
+            existsAfter(/databases/$(database)/documents/guide_upvotes/$(request.auth.uid + '_' + requestId))
+          )
+        );
+      allow delete: if isAdmin() && isValidId(requestId);
+    }
+
+    match /guide_upvotes/{upvoteId} {
+      allow get: if isSignedIn() && isValidId(upvoteId) && upvoteId.matches('^' + request.auth.uid + '_.*');
+      allow list: if isSignedIn() && resource.data.voterUid == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(upvoteId) && isValidGuideUpvote(incoming()) &&
+        upvoteId == request.auth.uid + '_' + incoming().requestId &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /tester_signups/{signupId} {
+      allow get: if isSignedIn() && isValidId(signupId) && (signupId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() && isValidId(signupId) && signupId == request.auth.uid &&
+        isValidTesterSignup(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(signupId) && (signupId == request.auth.uid || isAdmin()) &&
+        isValidTesterSignup(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(signupId);
+    }
+  }
+}
